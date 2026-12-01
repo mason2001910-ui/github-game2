@@ -23,6 +23,10 @@ $env:GODOT_EXE = "C:\Godot.exe\Godot_v4.7.2-stable_win64.exe"
 
 匯出會更新根目錄的 `index.html` 和配套 `.js`、`.wasm`、`.pck` 等靜態檔案。
 
+## Three.js
+
+專案已將 `three` 加入 npm 依賴。安裝 Node.js 後，在 repo 根目錄執行 `npm install` 即可還原套件；目前可玩的版本仍由 Godot 匯出，Three.js 已備妥供後續網頁 3D 模組使用。
+
 ## 3D 球場來源
 
 - `source_art/dreamcourt.blend`：可在 Blender 編輯的原始場景。

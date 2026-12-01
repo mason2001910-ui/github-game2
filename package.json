@@ -1,0 +1,9 @@
+{
+  "name": "moonlight-rally",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Moonlight Rally game web dependencies",
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}
