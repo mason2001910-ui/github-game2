@@ -11,9 +11,9 @@ GitHub Pages 提供根目錄 `index.html`。本機可用靜態 HTTP 伺服器提
 遊戲使用 Supabase RPC 保存組別分數和待判理由，再以 Realtime Broadcast 通知學生、老師和投影裝置。第一次設定需要一個 Supabase 專案：
 
 1. 在 Supabase SQL Editor 執行 [`supabase-setup.sql`](supabase-setup.sql)。
-2. 開啟遊戲的「同步教室」，輸入 Supabase Project URL 和公開 anon key（不要使用 `service_role` key）。
+2. 開啟遊戲的「同步教室」，輸入 Supabase Project URL 和公開 Publishable key（或舊版 anon key；不要使用 `service_role` / secret key）。
 3. 老師選「老師控制台」並連線；畫面會建立房間代碼。
-4. 各組裝置與投影裝置輸入同一個 Project URL、anon key 和房間代碼，再選擇各自用途。
+4. 學生用手機掃描老師畫面上的 QR code 即可自動加入；也可以手動輸入同一個 Project URL、公開金鑰和房間代碼。學生選頭像並新增組別。投影裝置仍可手動連線並選「投影排行榜」。
 5. 老師或投影裝置進入「投影排行榜」；學生各自建立組別後可同時作答。
 
 房間代碼是教室資料的存取口令，請只提供給本班。遊戲只使用組別名稱，不要輸入學生真實姓名或其他個人資料。資料表不直接開放給 anon key；前端只呼叫 SQL 檔內的 RPC 函式。
