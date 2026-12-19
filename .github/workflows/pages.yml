@@ -43,3 +43,4 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
+# Force Pages deployment refresh
