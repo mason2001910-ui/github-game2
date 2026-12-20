@@ -123,15 +123,72 @@ function bars(id, values, labels) {
     '<div class="bar" style="height:' + Math.max(3, n / max * 120) +
     'px" title="' + labels[i] + '：' + n + ' 次"><small>' + labels[i] + '</small></div>').join('');
 }
-function cardUpdate(draw = false) {
+function cardUpdate() {
   const input = document.querySelector('#leftN');
   const n = Number(input.value);
   if (!Number.isInteger(n) || n < 1 || n > 51) {
     document.querySelector('#cardInfo').textContent = '請輸入 1 到 51 的整數。';
     return;
   }
-  document.querySelector('#cardInfo').textContent = '左堆 ' + n + '/52，右堆 ' + (52-n) +
-    '/52。' + (draw ? '這次紅心 A 在' + (Math.random()*52 < n ? '左' : '右') + '堆。' : '');
+  document.querySelector('#leftCount').textContent = n + ' 張';
+  document.querySelector('#rightCount').textContent = (52 - n) + ' 張';
+  document.querySelector('#cardInfo').textContent = '紅心 A 在左堆的機率 ' + n + '/52（' +
+    (100 * n / 52).toFixed(1) + '%），在右堆的機率 ' + (52 - n) + '/52（' +
+    (100 * (52 - n) / 52).toFixed(1) + '%）。';
+  document.querySelector('#leftAce').classList.remove('show');
+  document.querySelector('#rightAce').classList.remove('show');
+}
+async function dealCards() {
+  const input = document.querySelector('#leftN');
+  const n = Number(input.value);
+  if (!Number.isInteger(n) || n < 1 || n > 51) {
+    cardUpdate();
+    return;
+  }
+  const button = document.querySelector('#dealButton');
+  const table = document.querySelector('#dealTable');
+  const status = document.querySelector('#dealStatus');
+  const leftAce = document.querySelector('#leftAce');
+  const rightAce = document.querySelector('#rightAce');
+  const leftPile = table.querySelector('.pile-area');
+  const rightPile = table.querySelectorAll('.pile-area')[1];
+  leftAce.classList.remove('show');
+  rightAce.classList.remove('show');
+  button.disabled = true;
+  table.classList.add('is-dealing');
+  status.textContent = '正在洗牌並發牌……';
+  const tableBox = table.getBoundingClientRect();
+  const startX = tableBox.width / 2;
+  const startY = tableBox.height * .44;
+  const targets = [leftPile, rightPile].map(pile => {
+    const box = pile.getBoundingClientRect();
+    return { x: box.left - tableBox.left + box.width / 2,
+      y: box.top - tableBox.top + box.height * .43 };
+  });
+  const motions = Array.from({length:14}, async (_, i) => {
+    await new Promise(resolve => setTimeout(resolve, i * 65));
+    const side = Math.random() < n / 52 ? 0 : 1;
+    const card = document.createElement('span');
+    card.className = 'moving-card';
+    card.setAttribute('aria-hidden', 'true');
+    table.append(card);
+    const dx = targets[side].x - startX;
+    const dy = targets[side].y - startY;
+    const motion = card.animate([
+      {transform:'translate(-50%,-50%) rotate(0deg) scale(1)',opacity:1},
+      {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) rotate('+
+        (side ? 150 : -150)+'deg) scale(.7)',opacity:.15}
+    ], {duration:440,easing:'cubic-bezier(.2,.65,.35,1)'});
+    await motion.finished;
+    card.remove();
+  });
+  await Promise.all(motions);
+  const aceInLeft = Math.floor(Math.random() * 52) < n;
+  const acePile = aceInLeft ? leftAce : rightAce;
+  acePile.classList.add('show');
+  status.textContent = '分堆完成，翻開紅心 A。它在' + (aceInLeft ? '左' : '右') + '堆。';
+  table.classList.remove('is-dealing');
+  button.disabled = false;
 }
 function play(me) {
   const hands = ['剪刀','石頭','布'];
