@@ -238,6 +238,39 @@ function diceRoll(n) {
   diceDraw();
 }
 function diceReset() { diceCounts = Array(11).fill(0); diceDraw(); }
+let diceHighlightTimers = [];
+function clearDiceSumHighlight() {
+  diceHighlightTimers.forEach(timer => clearTimeout(timer));
+  diceHighlightTimers = [];
+  document.querySelectorAll('#diceSumChoices [data-dice-sum]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+  document.querySelectorAll('.dice-matrix td').forEach(cell => {
+    cell.classList.remove('lit', 'muted');
+    cell.classList.toggle('sum7', Number(cell.querySelector('small').textContent.replace('和', '')) === 7);
+  });
+  document.querySelector('#diceSumInfo').textContent = '選擇 2 到 12，查看對應組合。';
+}
+function showDiceSum(sum) {
+  diceHighlightTimers.forEach(timer => clearTimeout(timer));
+  diceHighlightTimers = [];
+  document.querySelectorAll('#diceSumChoices [data-dice-sum]').forEach(button =>
+    button.setAttribute('aria-pressed', String(Number(button.dataset.diceSum) === sum)));
+  const cells = Array.from(document.querySelectorAll('.dice-matrix td'));
+  const matches = [];
+  cells.forEach(cell => {
+    const cellSum = Number(cell.querySelector('small').textContent.replace('和', ''));
+    cell.classList.remove('lit', 'sum7');
+    cell.classList.toggle('muted', cellSum !== sum);
+    if (cellSum === sum) matches.push(cell);
+  });
+  document.querySelector('#diceSumInfo').textContent =
+    '點數和 ' + sum + ' 有 ' + matches.length + ' 種組合，機率 ' + matches.length + '/36。';
+  matches.forEach((cell, index) => {
+    diceHighlightTimers.push(setTimeout(() => cell.classList.add('lit'), index * 100));
+  });
+}
+document.querySelectorAll('#diceSumChoices [data-dice-sum]').forEach(button =>
+  button.addEventListener('click', () => showDiceSum(Number(button.dataset.diceSum))));
+document.querySelector('#clearDiceSum').addEventListener('click', clearDiceSumHighlight);
 function diceDraw() {
   document.querySelector('#diceInfo').textContent = '累積 ' + diceCounts.reduce((a,b)=>a+b,0) + ' 次，和為 7 共 ' + diceCounts[5] + ' 次。';
   bars('#diceBars', diceCounts, Array.from({length:11},(_,i)=>i+2));
