@@ -1,5 +1,5 @@
 const outcomes = ['勝', '負', '和'];
-const colors = ['#138451', '#c34539', '#a36a00'];
+const colors = ['#138451', '#b42318', '#a36a00'];
 let level = 1;
 let selected = 'all';
 let combinations = [];
