@@ -105,13 +105,37 @@ renderTree();
 
 let cupCounts = [0, 0, 0];
 function cupRoll(n) {
+  let finalFaces = [0, 0];
   for (let i = 0; i < n; i++) {
-    const draw = Math.floor(Math.random() * 4);
+    finalFaces = [Math.floor(Math.random() * 2), Math.floor(Math.random() * 2)];
+    const draw = finalFaces[0] * 2 + finalFaces[1];
     cupCounts[draw === 0 ? 1 : draw === 3 ? 2 : 0]++;
   }
   cupDraw();
+  animateCups(finalFaces);
 }
-function cupReset() { cupCounts = [0, 0, 0]; cupDraw(); }
+function animateCups(faces) {
+  faces.forEach((face, i) => {
+    const cup = document.querySelector(i === 0 ? '#cupOne' : '#cupTwo');
+    cup.getAnimations().forEach(animation => animation.cancel());
+    const endAngle = face ? 180 : 0;
+    cup.animate([
+      {transform:'translateY(0) rotateX('+endAngle+'deg)'},
+      {transform:'translateY(-42px) rotateX('+(endAngle + 390)+'deg)',offset:.55},
+      {transform:'translateY(0) rotateX('+(endAngle + 720)+'deg)'}
+    ], {duration:760,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish = () => {
+      cup.style.transform = 'rotateX(' + endAngle + 'deg)';
+    };
+  });
+}
+function cupReset() {
+  cupCounts = [0, 0, 0];
+  document.querySelectorAll('.cup-piece').forEach(cup => {
+    cup.getAnimations().forEach(animation => animation.cancel());
+    cup.style.transform = 'rotateX(0deg)';
+  });
+  cupDraw();
+}
 function cupDraw() {
   document.querySelector('#cupInfo').textContent = '累積 ' + cupCounts.reduce((a,b) => a+b, 0) +
     ' 次，聖筊 ' + cupCounts[0] + '、笑筊 ' + cupCounts[1] + '、陰筊 ' + cupCounts[2];
@@ -194,8 +218,19 @@ function play(me) {
   const hands = ['剪刀','石頭','布'];
   const bot = hands[Math.floor(Math.random()*3)];
   const beats = {'剪刀':'布','石頭':'剪刀','布':'石頭'};
-  document.querySelector('#playInfo').textContent = '你出' + me + '，電腦出' + bot + '，' +
-    (me === bot ? '平手' : beats[me] === bot ? '你贏了' : '你輸了');
+  const symbols = {'剪刀':'✌️','石頭':'✊','布':'✋'};
+  const result = me === bot ? '平手' : beats[me] === bot ? '你贏了' : '你輸了';
+  const info = document.querySelector('#playInfo');
+  document.querySelector('#playerHand').textContent = symbols[me];
+  document.querySelector('#computerHand').textContent = symbols[bot];
+  ['#playerHand','#computerHand'].forEach(selector => {
+    const hand = document.querySelector(selector);
+    hand.classList.remove('revealed');
+    void hand.offsetWidth;
+    hand.classList.add('revealed');
+  });
+  info.textContent = '你出' + me + '，電腦出' + bot + '，' + result;
+  info.className = 'result outcome-' + (result === '平手' ? 'tie' : result === '你贏了' ? 'win' : 'lose');
 }
 let diceCounts = Array(11).fill(0);
 function diceRoll(n) {
