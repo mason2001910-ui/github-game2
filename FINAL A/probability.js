@@ -275,23 +275,56 @@ function diceDraw() {
   document.querySelector('#diceInfo').textContent = '累積 ' + diceCounts.reduce((a,b)=>a+b,0) + ' 次，和為 7 共 ' + diceCounts[5] + ' 次。';
   bars('#diceBars', diceCounts, Array.from({length:11},(_,i)=>i+2));
 }
-const quizzes = [
-  ['公平骰子擲出偶數的機率？',['1/2','1/6','1/3'],0],
-  ['聖筊的簡化模型中，機率是多少？',['1/4','1/2','1'],1],
-  ['左堆 13 張牌，紅心 A 在左堆的機率？',['1/2','3/4','1/4'],2],
-  ['公平猜拳連續兩局都贏的機率？',['1/9','1/3','2/3'],0],
-  ['兩顆骰子點數和為 2 的機率？',['1/6','1/36','1/12'],1]
+function shuffled(items) {
+  const copy = items.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+function makeQuiz(question, correct, wrong) {
+  const options = [{text:correct, correct:true}];
+  for (const text of wrong) {
+    if (text !== correct && !options.some(option => option.text === text) && options.length < 3)
+      options.push({text, correct:false});
+  }
+  const backups = ['以上皆非', '無法判斷', '其他答案'];
+  for (const text of backups) {
+    if (options.length < 3 && !options.some(option => option.text === text))
+      options.push({text, correct:false});
+  }
+  return {question, options:shuffled(options)};
+}
+const quizGenerators = [
+  () => makeQuiz('公平骰子擲出大於 4 的點數，機率是多少？','2/6＝1/3',['1/6','3/6＝1/2']),
+  () => makeQuiz('在兩個筊杯正反面等可能的簡化模型中，' + ['笑筊','陰筊'][Math.floor(Math.random()*2)] + '的機率是多少？','1/4',['1/2','3/4']),
+  () => { const n=[10,13,17,20,26,31][Math.floor(Math.random()*6)]; return makeQuiz('紅心 A 隨機分到 '+n+' 張的左堆，機率是多少？',n+'/52',[(52-n)+'/52','1/2']); },
+  () => { const n=2+Math.floor(Math.random()*3); return makeQuiz('公平猜拳連續 '+n+' 局都贏的機率是多少？','1/'+(3**n),['1/'+(3**(n-1)),n+'/'+(3**n)]); },
+  () => { const sum=2+Math.floor(Math.random()*11); const ways=[1,2,3,4,5,6,5,4,3,2,1][sum-2]; return makeQuiz('擲兩顆骰子，點數和恰好是 '+sum+' 的機率是多少？',ways+'/36',[(ways+1)+'/36',Math.max(1,ways-1)+'/36']); },
+  () => { const min=8+Math.floor(Math.random()*3); let ways=0; for(let a=1;a<=6;a++) for(let b=1;b<=6;b++) if(a+b>=min) ways++; return makeQuiz('擲兩顆骰子，點數和至少是 '+min+' 的機率是多少？',ways+'/36',[(36-ways)+'/36',(ways-1)+'/36']); },
+  () => makeQuiz('擲兩顆骰子，至少有一顆是 6 的機率是多少？','11/36',['1/6','1/36']),
+  () => { const n=[8,15,19,24,29,36][Math.floor(Math.random()*6)]; return makeQuiz('牌堆分成 '+n+' 張與 '+(52-n)+' 張，紅心 A 在較大的牌堆機率是多少？',(52-n)+'/52',[n+'/52','1/2']); },
+  () => makeQuiz('連續擲筊兩次，每次兩個筊杯都平面的機率是多少？','1/16',['1/4','1/8']),
+  () => makeQuiz('猜拳三局中，恰好兩勝一負且沒有平手，機率是多少？','3/27＝1/9',['1/27','6/27＝2/9']),
+  () => makeQuiz('擲兩顆骰子，點數和為 7 或 11 的機率是多少？','8/36＝2/9',['6/36＝1/6','2/36＝1/18']),
+  () => makeQuiz('兩顆骰子各有 6 個面，等可能的有序結果共有幾種？','6×6＝36',['6+6＝12','6×2＝12'])
 ];
-document.querySelector('#quizItems').innerHTML = quizzes.map((q,i) =>
-  '<fieldset><legend>' + (i+1) + '. ' + q[0] + '</legend>' +
-  q[1].map((answer,j) => '<label style="display:block"><input type="radio" name="quiz' + i + '" value="' + j + '"> ' + answer + '</label>').join('') +
-  '<button onclick="checkAnswer(' + i + ')">檢查</button><span id="answer' + i + '" aria-live="polite"></span></fieldset>').join('');
+let quizzes = [];
+function renderQuiz() {
+  quizzes = shuffled(quizGenerators).slice(0, 5).map(generate => generate());
+  document.querySelector('#quizItems').innerHTML = quizzes.map((q,i) =>
+    '<fieldset><legend>' + (i+1) + '. ' + q.question + '</legend>' +
+    q.options.map((option,j) => '<label style="display:block"><input type="radio" name="quiz' + i + '" value="' + j + '"> ' + option.text + '</label>').join('') +
+    '<button type="button" onclick="checkAnswer(' + i + ')">檢查</button><span id="answer' + i + '" aria-live="polite"></span></fieldset>').join('');
+}
 function checkAnswer(i) {
   const answer = document.querySelector('input[name="quiz' + i + '"]:checked');
   document.querySelector('#answer' + i).textContent = !answer ? ' 請先選答案。' :
-    Number(answer.value) === quizzes[i][2] ? ' 答對了！' : ' 再想一想。';
+    quizzes[i].options[Number(answer.value)].correct ? ' 答對了！' : ' 再想一想。';
 }
-document.querySelector('#leftN').addEventListener('input', () => cardUpdate());
+document.querySelector('#refreshQuiz').addEventListener('click', renderQuiz);
+renderQuiz();document.querySelector('#leftN').addEventListener('input', () => cardUpdate());
 cupDraw();
 cardUpdate();
 diceDraw();
